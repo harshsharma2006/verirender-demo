@@ -1,6 +1,8 @@
 {
   "name": "verirender-demo",
   "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
   "description": "Live demo of VeriRender: Cross-Modal Consistency Firewall against Cloaked, Occluded, and Bilingual Indirect Prompt Injections",
   "type": "module",
   "scripts": {
