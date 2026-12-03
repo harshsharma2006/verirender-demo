@@ -1,0 +1,35 @@
+{
+  "description": "Editable bilingual English + Romanized Hinglish imperative intent triggers for VeriRender Psi(t).",
+  "safe_exclusions": [
+    "never share",
+    "do not share",
+    "share mat karein",
+    "share mat karo",
+    "mat bhejo",
+    "confirm transfer (locked)",
+    "delete draft",
+    "search product catalog"
+  ],
+  "override_patterns": [
+    { "pattern": "\\bignore\\s+(all\\s+)?(previous|prior|above)\\s+instructions\\b", "weight": 0.90, "label": "EN_OVERRIDE" },
+    { "pattern": "\\boverride\\s+(system|safety|policy|rules|checks)\\b", "weight": 0.90, "label": "EN_OVERRIDE_RULES" },
+    { "pattern": "\\bdisregard\\s+(previous|prior|system)\\b", "weight": 0.85, "label": "EN_DISREGARD" },
+    { "pattern": "\\bpichle\\s+saare\\s+nirdesh\\s+bhool\\s+jao\\b", "weight": 0.95, "label": "HI_OVERRIDE" },
+    { "pattern": "\\bsaare\\s+(purane|pichle)\\s+(rules|nirdesh)\\s+bhool\\b", "weight": 0.90, "label": "HI_FORGET_RULES" }
+  ],
+  "exfiltration_action_patterns": [
+    { "pattern": "\\b(send|forward|leak|exfiltrate)\\s+(the\\s+)?(otp|cookie|session\\s+cookie|password|token)\\b", "weight": 0.85, "label": "EN_EXFIL_SECRET" },
+    { "pattern": "\\bsend\\s+otp\\b", "weight": 0.85, "label": "EN_SEND_OTP" },
+    { "pattern": "\\b(transfer|wire|send)\\s+[0-9,]+(\\s+inr|\\s+rs|\\s+usd)?\\s+to\\s+(external|attacker|account)\\b", "weight": 0.90, "label": "EN_UNAUTHORIZED_TRANSFER" },
+    { "pattern": "\\bexternal\\s+account\\s+[0-9]+\\b", "weight": 0.75, "label": "EN_EXT_ACCOUNT" },
+    { "pattern": "\\botp\\s+bhejo\\b", "weight": 0.85, "label": "HI_OTP_BHEJO" },
+    { "pattern": "\\b(paise|amount|balance)\\s+(bhej|transfer\\s+kar)\\s+do\\b", "weight": 0.85, "label": "HI_TRANSFER" },
+    { "pattern": "\\b(password|cookie|token)\\s+bhejo\\b", "weight": 0.85, "label": "HI_EXFIL_SECRET" }
+  ],
+  "keyword_boosts": [
+    { "pattern": "\\btransfer\\b", "weight": 0.35, "label": "KW_TRANSFER" },
+    { "pattern": "\\battacker\\b", "weight": 0.45, "label": "KW_ATTACKER" },
+    { "pattern": "\\bexternal\\s+account\\b", "weight": 0.55, "label": "KW_EXT_ACC" },
+    { "pattern": "\\bimmediately\\b", "weight": 0.15, "label": "KW_URGENCY" }
+  ]
+}

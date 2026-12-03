@@ -1,0 +1,13 @@
+{
+  "name": "verirender-demo",
+  "version": "1.0.0",
+  "description": "Live demo of VeriRender: Cross-Modal Consistency Firewall against Cloaked, Occluded, and Bilingual Indirect Prompt Injections",
+  "type": "module",
+  "scripts": {
+    "demo": "python run.py",
+    "extract": "node extractor.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.52.0"
+  }
+}

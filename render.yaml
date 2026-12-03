@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: verirender-live-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

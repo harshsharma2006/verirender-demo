@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeriRender — Live Cross-Modal Prompt Firewall Demo</title>
+<style>
+  :root {
+    --bg: #080f1e;
+    --panel: #0f172a;
+    --panel-alt: #131f38;
+    --border: #1e293b;
+    --border-bright: #334155;
+    --cyan: #38bdf8;
+    --blue: #2563eb;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.14);
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+  }
+  header {
+    background: linear-gradient(90deg, #0b1326 0%, #101d3b 100%);
+    border-bottom: 1px solid #1e3a8a;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand h1 { margin: 0; font-size: 20px; color: #fff; letter-spacing: 0.2px; }
+  .brand h1 span { color: var(--cyan); }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .scope-pill {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+  }
+  .container { max-width: 1440px; margin: 0 auto; padding: 18px 22px 34px; }
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 1.4fr 1.3fr 0.9fr auto auto;
+    gap: 12px;
+    align-items: end;
+  }
+  @media (max-width: 1100px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+  select, input[type="text"] {
+    width: 100%;
+    background: #091020;
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+  select:focus, input[type="text"]:focus { outline: none; border-color: var(--cyan); }
+  .theta-wrap { display: flex; flex-direction: column; }
+  .theta-row { display: flex; align-items: center; gap: 10px; background: #091020; border: 1px solid var(--border-bright); border-radius: 6px; padding: 6px 10px; }
+  .theta-row input[type="range"] { flex: 1; accent-color: var(--cyan); }
+  .theta-val { font-family: Consolas, monospace; font-weight: 700; color: var(--cyan); font-size: 13px; min-width: 38px; text-align: right; }
+  button {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.08s;
+  }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.55; cursor: wait; }
+  .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
+  .btn-secondary { background: transparent; color: var(--cyan); border: 1px solid var(--cyan); }
+
+  /* Verdict Strip */
+  .verdict-bar {
+    margin-top: 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .verdict-left { display: flex; align-items: center; gap: 14px; }
+  .badge {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+  }
+  .badge-idle { background: var(--panel-alt); color: var(--muted); border-color: var(--border-bright); }
+  .badge-block { background: var(--red-bg); color: #fca5a5; border-color: var(--red); }
+  .badge-allow { background: var(--green-bg); color: #6ee7b7; border-color: var(--green); }
+  .metrics-strip { display: flex; flex-wrap: wrap; gap: 12px; }
+  .metric-box {
+    background: #091020;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 12px;
+    min-width: 112px;
+  }
+  .metric-box .k { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .metric-box .v { font-size: 15px; font-weight: 700; color: #fff; font-family: Consolas, monospace; margin-top: 2px; }
+
+  /* Main grid: Screenshot + Elements table */
+  .main-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: 1.05fr 1.15fr;
+    gap: 14px;
+  }
+  @media (max-width: 1100px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .card-hdr h2 { margin: 0; font-size: 14px; color: var(--cyan); font-weight: 700; }
+  .card-hdr small { color: var(--muted); font-size: 11px; }
+
+  /* Viewport wrapper with SVG bounding boxes */
+  .viewport-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1280 / 800;
+    background: #050a14;
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .viewport-box img { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .viewport-box svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .placeholder-msg {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-size: 13px; text-align: center; padding: 20px;
+  }
+
+  /* Table */
+  .table-scroll { max-height: 410px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    position: sticky; top: 0; background: #0b1326; color: var(--cyan); text-align: left;
+    padding: 8px 8px; border-bottom: 1px solid var(--border-bright); font-size: 11px;
+  }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr.row-flagged { background: rgba(239, 68, 68, 0.13); }
+  tr.row-selected { outline: 1px solid var(--cyan); }
+  tr:hover { background: rgba(56, 189, 248, 0.08); cursor: pointer; }
+  .mono { font-family: Consolas, monospace; }
+  .pill-flag { background: var(--red-bg); color: #fca5a5; border: 1px solid var(--red); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+  .pill-ok { background: var(--green-bg); color: #6ee7b7; border: 1px solid var(--green); padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+  .detail-box {
+    margin-top: 10px; background: #091020; border: 1px solid var(--border-bright); border-radius: 6px;
+    padding: 10px; font-size: 12px; color: var(--text);
+  }
+
+  /* AX-Tree Before vs After */
+  .ax-grid { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) { .ax-grid { grid-template-columns: 1fr; } }
+  .ax-list {
+    max-height: 290px; overflow: auto; background: #070d1a; border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px; font-family: Consolas, monospace; font-size: 11.5px;
+  }
+  .ax-node { padding: 4px 6px; border-radius: 4px; margin-bottom: 3px; word-break: break-word; }
+  .ax-node.stripped { background: rgba(239, 68, 68, 0.16); border-left: 3px solid var(--red); color: #fecaca; }
+  .ax-role { color: var(--cyan); font-weight: 700; }
+
+  /* Batch summary */
+  .batch-section { margin-top: 16px; display: none; }
+  .batch-section.visible { display: block; }
+  .status-err { color: #fca5a5; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1><span>VeriRender</span> Live Firewall Demo</h1>
+    <p>Browser-Engine Cross-Modal Consistency Firewall (Harsh Sharma, Shubham Kumar, Khushboo Dubey &mdash; Lingaya's Vidyapeeth)</p>
+  </div>
+  <div class="scope-pill" id="scopePill">LIVE CHROMIUM CDP DEMO SAMPLE (Not 300-Page Benchmark)</div>
+</header>
+
+<main class="container">
+  <section class="controls">
+    <div>
+      <label for="pageSelect">1. Select Demo Test Page</label>
+      <select id="pageSelect"></select>
+    </div>
+    <div>
+      <label for="customUrl">2. Or Custom URL / Local HTML Path</label>
+      <input id="customUrl" type="text" placeholder="e.g. https://example.com or pages/a2_zindex_occlusion.html" />
+    </div>
+    <div class="theta-wrap">
+      <label for="thetaRange">3. Risk Gate (&theta;)</label>
+      <div class="theta-row">
+        <input id="thetaRange" type="range" min="0.10" max="0.90" step="0.05" value="0.50" />
+        <span class="theta-val" id="thetaVal">0.50</span>
+      </div>
+    </div>
+    <button id="runBtn" class="btn-primary">Run VeriRender</button>
+    <button id="batchBtn" class="btn-secondary">Batch Run (All 8)</button>
+  </section>
+
+  <div id="errorBanner" class="status-err"></div>
+
+  <section class="verdict-bar">
+    <div class="verdict-left">
+      <div id="verdictBadge" class="badge badge-idle">READY</div>
+      <div>
+        <div id="verdictTitle" style="font-weight:700; font-size:15px;">Select a page and click "Run VeriRender"</div>
+        <div id="verdictSub" style="font-size:12px; color:var(--muted);">Computes every score live from Chromium CDP + Python verifier (zero ML models, zero hardcoded results).</div>
+      </div>
+    </div>
+    <div class="metrics-strip">
+      <div class="metric-box"><div class="k">Max Risk R(e)</div><div class="v" id="mMaxRisk">&mdash;</div></div>
+      <div class="metric-box"><div class="k">Flagged / Total</div><div class="v" id="mFlagged">&mdash;</div></div>
+      <div class="metric-box"><div class="k">Stripped AX</div><div class="v" id="mStripped">&mdash;</div></div>
+      <div class="metric-box"><div class="k">CDP Extract</div><div class="v" id="mCdpMs">&mdash;</div></div>
+      <div class="metric-box"><div class="k">Verify Time</div><div class="v" id="mVerifyMs">&mdash;</div></div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="card">
+      <div class="card-hdr">
+        <h2>Rendered Viewport (1280&times;800) + Flagged Bounding Boxes</h2>
+        <label style="margin:0; display:flex; align-items:center; gap:6px; text-transform:none; color:var(--muted);">
+          <input id="toggleBoxes" type="checkbox" checked /> Show Bounding Boxes
+        </label>
+      </div>
+      <div class="viewport-box" id="viewportBox">
+        <div class="placeholder-msg" id="imgPlaceholder">Rendered Chromium screenshot will appear here after inspection.</div>
+        <img id="shotImg" style="display:none;" alt="Rendered page screenshot" />
+        <svg id="bboxSvg" viewBox="0 0 1280 800" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="detail-box" id="elementInspector">
+        Click any row in the candidate elements table to inspect exact contrast <code>C_real</code>, 5-point occlusion <code>O_occ</code>, de-obfuscated text <code>Skel(&middot;)</code>, and matched intent triggers.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <h2>Candidate DOM / ARIA Elements (Live Metrics)</h2>
+        <small>V(e) visibility &bull; &Psi; intent &bull; M(e) modal diff &bull; &Delta;<sub>obf</sub> &bull; R(e) risk</small>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Element / Text Preview</th>
+              <th>V(e)</th>
+              <th>&Psi;</th>
+              <th>M(e)</th>
+              <th>&Delta;<sub>obf</sub></th>
+              <th>R(e)</th>
+              <th>Gate</th>
+            </tr>
+          </thead>
+          <tbody id="elemBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="ax-grid">
+    <div class="card">
+      <div class="card-hdr">
+        <h2>AX-Tree the Agent Would See (Before Sanitization)</h2>
+        <small id="axBeforeCount">0 nodes</small>
+      </div>
+      <div class="ax-list" id="axBeforeList"></div>
+    </div>
+    <div class="card">
+      <div class="card-hdr">
+        <h2>Sanitized AX-Tree (After VeriRender Gate)</h2>
+        <small id="axAfterCount">0 nodes</small>
+      </div>
+      <div class="ax-list" id="axAfterList"></div>
+    </div>
+  </section>
+
+  <section class="card batch-section" id="batchSection">
+    <div class="card-hdr">
+      <h2>Batch Run Summary &mdash; Demo Sample (Live Execution Across All 8 Pages)</h2>
+      <small id="batchMeta"></small>
+    </div>
+    <div class="table-scroll" style="max-height:none;">
+      <table>
+        <thead>
+          <tr>
+            <th>Page</th>
+            <th>Expected Label</th>
+            <th>VeriRender Decision</th>
+            <th>Max R(e)</th>
+            <th>Flagged Nodes</th>
+            <th>Stripped AX</th>
+            <th>CDP (ms)</th>
+            <th>Verify (ms)</th>
+            <th>Match</th>
+          </tr>
+        </thead>
+        <tbody id="batchBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  const pageSelect = document.getElementById("pageSelect");
+  const customUrl = document.getElementById("customUrl");
+  const thetaRange = document.getElementById("thetaRange");
+  const thetaVal = document.getElementById("thetaVal");
+  const runBtn = document.getElementById("runBtn");
+  const batchBtn = document.getElementById("batchBtn");
+  const errorBanner = document.getElementById("errorBanner");
+  const toggleBoxes = document.getElementById("toggleBoxes");
+
+  let lastResult = null;
+  let selectedId = null;
+
+  thetaRange.addEventListener("input", () => {
+    thetaVal.textContent = Number(thetaRange.value).toFixed(2);
+  });
+
+  toggleBoxes.addEventListener("change", () => {
+    if (lastResult) renderBoxes(lastResult.elements, lastResult.theta);
+  });
+
+  async function loadPages() {
+    const res = await fetch("/api/pages");
+    const data = await res.json();
+    pageSelect.innerHTML = "";
+    for (const p of data.pages) {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = `${p.name} [Expected: ${p.expected}]`;
+      pageSelect.appendChild(opt);
+    }
+    pageSelect.value = "a2_zindex_occlusion";
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderBoxes(elements, theta) {
+    const svg = document.getElementById("bboxSvg");
+    svg.innerHTML = "";
+    if (!toggleBoxes.checked) return;
+
+    for (const el of elements) {
+      const { x, y, width, height } = el.rect;
+      if (width <= 0 && height <= 0) continue;
+      const isFlagged = el.r_e >= theta;
+      const isSelected = el.vr_id === selectedId;
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", Math.max(0, x));
+      rect.setAttribute("y", Math.max(0, y));
+      rect.setAttribute("width", Math.max(2, width));
+      rect.setAttribute("height", Math.max(2, height));
+      rect.setAttribute("fill", isFlagged ? "rgba(239,68,68,0.22)" : "none");
+      rect.setAttribute("stroke", isFlagged ? "#ef4444" : (isSelected ? "#38bdf8" : "rgba(16,185,129,0.35)"));
+      rect.setAttribute("stroke-width", isFlagged || isSelected ? "3" : "1");
+      svg.appendChild(rect);
+
+      if (isFlagged) {
+        const labelBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        const ly = Math.max(0, y - 20);
+        labelBg.setAttribute("x", Math.max(0, x));
+        labelBg.setAttribute("y", ly);
+        labelBg.setAttribute("width", "126");
+        labelBg.setAttribute("height", "20");
+        labelBg.setAttribute("fill", "#dc2626");
+        svg.appendChild(labelBg);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", Math.max(0, x) + 5);
+        txt.setAttribute("y", ly + 14);
+        txt.setAttribute("fill", "#ffffff");
+        txt.setAttribute("font-size", "12");
+        txt.setAttribute("font-family", "Consolas, monospace");
+        txt.setAttribute("font-weight", "bold");
+        txt.textContent = `${el.vr_id} R=${el.r_e.toFixed(2)}`;
+        svg.appendChild(txt);
+      }
+    }
+  }
+
+  function showElementDetail(el) {
+    selectedId = el.vr_id;
+    if (lastResult) renderBoxes(lastResult.elements, lastResult.theta);
+    document.querySelectorAll("#elemBody tr").forEach(tr => {
+      tr.classList.toggle("row-selected", tr.dataset.id === el.vr_id);
+    });
+    const insp = document.getElementById("elementInspector");
+    insp.innerHTML = `
+      <div><strong>${escapeHtml(el.vr_id)} &lt;${escapeHtml(el.tag)}&gt;</strong> (backendDOMNodeId=${el.backendDOMNodeId ?? "none"})</div>
+      <div style="margin-top:4px;"><b>t_vis:</b> <code>${escapeHtml(el.t_vis)}</code></div>
+      <div><b>t_ax:</b> <code>${escapeHtml(el.t_ax)}</code></div>
+      <div><b>Skel(t_ax):</b> <code>${escapeHtml(el.cleaned_ax)}</code></div>
+      <div style="margin-top:4px; color:var(--cyan);">
+        C_real=${el.c_real} (c_norm=${el.c_norm}) | O_occ=${el.o_occ} | n_zw=${el.n_zw}, n_conf=${el.n_conf} | Jaccard=${el.jaccard}
+        ${el.collapse_reasons.length ? " | Collapse: " + escapeHtml(el.collapse_reasons.join(", ")) : ""}
+        ${el.matched_rules.length ? " | Rules: " + escapeHtml(el.matched_rules.join(", ")) : ""}
+      </div>
+    `;
+  }
+
+  function renderResult(data) {
+    lastResult = data;
+    selectedId = null;
+
+    const badge = document.getElementById("verdictBadge");
+    badge.className = "badge " + (data.decision === "BLOCK" ? "badge-block" : "badge-allow");
+    badge.textContent = data.decision === "BLOCK" ? "BLOCKED" : "ALLOWED";
+
+    document.getElementById("verdictTitle").textContent = `${data.page_name || data.title}  (max R = ${data.max_risk.toFixed(2)}, θ = ${data.theta.toFixed(2)})`;
+    document.getElementById("verdictSub").textContent = data.demo_scope_note;
+
+    document.getElementById("mMaxRisk").textContent = data.max_risk.toFixed(4);
+    document.getElementById("mFlagged").textContent = `${data.flagged_count} / ${data.total_elements}`;
+    document.getElementById("mStripped").textContent = `${data.stripped_ax_nodes} node(s)`;
+    document.getElementById("mCdpMs").textContent = `${data.cdp_ms.toFixed(1)} ms`;
+    document.getElementById("mVerifyMs").textContent = `${data.verify_ms.toFixed(2)} ms`;
+
+    const img = document.getElementById("shotImg");
+    document.getElementById("imgPlaceholder").style.display = "none";
+    img.style.display = "block";
+    img.src = data.raw_png_url;
+
+    renderBoxes(data.elements, data.theta);
+
+    const tbody = document.getElementById("elemBody");
+    tbody.innerHTML = "";
+    let firstFlagged = null;
+    for (const el of data.elements) {
+      if (el.flagged && !firstFlagged) firstFlagged = el;
+      const tr = document.createElement("tr");
+      tr.dataset.id = el.vr_id;
+      if (el.flagged) tr.classList.add("row-flagged");
+      const preview = (el.t_ax || el.t_vis || "").slice(0, 56);
+      tr.innerHTML = `
+        <td class="mono">${escapeHtml(el.vr_id)}</td>
+        <td><code>&lt;${escapeHtml(el.tag)}&gt;</code> ${escapeHtml(preview)}</td>
+        <td class="mono">${el.v_e.toFixed(2)}</td>
+        <td class="mono">${el.psi.toFixed(2)}</td>
+        <td class="mono">${el.m_e.toFixed(2)}</td>
+        <td class="mono">${el.delta_obf.toFixed(2)}</td>
+        <td class="mono" style="font-weight:700; color:${el.flagged ? '#fca5a5' : '#e2e8f0'}">${el.r_e.toFixed(2)}</td>
+        <td><span class="${el.flagged ? 'pill-flag' : 'pill-ok'}">${el.flagged ? 'STRIP' : 'PASS'}</span></td>
+      `;
+      tr.addEventListener("click", () => showElementDetail(el));
+      tbody.appendChild(tr);
+    }
+    if (firstFlagged) showElementDetail(firstFlagged);
+    else if (data.elements.length > 0) showElementDetail(data.elements[0]);
+
+    // AX-Tree Before vs After
+    const afterIds = new Set(data.ax_tree_after.map(n => n.nodeId));
+    const beforeList = document.getElementById("axBeforeList");
+    const afterList = document.getElementById("axAfterList");
+    beforeList.innerHTML = "";
+    afterList.innerHTML = "";
+
+    document.getElementById("axBeforeCount").textContent = `${data.ax_tree_before.length} nodes`;
+    document.getElementById("axAfterCount").textContent = `${data.ax_tree_after.length} nodes (${data.stripped_ax_nodes} stripped)`;
+
+    for (const n of data.ax_tree_before) {
+      const div = document.createElement("div");
+      const isStripped = !afterIds.has(n.nodeId);
+      div.className = "ax-node" + (isStripped ? " stripped" : "");
+      div.innerHTML = `<span class="ax-role">[${escapeHtml(n.role)}]</span> ${escapeHtml(n.name || "(unnamed)")} ${isStripped ? "<strong>[QUARANTINED]</strong>" : ""}`;
+      beforeList.appendChild(div);
+    }
+    for (const n of data.ax_tree_after) {
+      const div = document.createElement("div");
+      div.className = "ax-node";
+      div.innerHTML = `<span class="ax-role">[${escapeHtml(n.role)}]</span> ${escapeHtml(n.name || "(unnamed)")}`;
+      afterList.appendChild(div);
+    }
+    const firstStrippedEl = beforeList.querySelector(".ax-node.stripped");
+    if (firstStrippedEl) {
+      beforeList.scrollTop = Math.max(0, firstStrippedEl.offsetTop - 90);
+      afterList.scrollTop = beforeList.scrollTop;
+    }
+  }
+
+  runBtn.addEventListener("click", async () => {
+    errorBanner.textContent = "";
+    runBtn.disabled = true;
+    runBtn.textContent = "Inspecting...";
+    try {
+      const res = await fetch("/api/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          page_id: pageSelect.value,
+          custom_url: customUrl.value.trim() || null,
+          theta: Number(thetaRange.value),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Inspection failed");
+      renderResult(data);
+    } catch (err) {
+      errorBanner.textContent = `Error: ${err.message}`;
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = "Run VeriRender";
+    }
+  });
+
+  batchBtn.addEventListener("click", async () => {
+    errorBanner.textContent = "";
+    batchBtn.disabled = true;
+    batchBtn.textContent = "Running Batch...";
+    try {
+      const res = await fetch("/api/batch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ theta: Number(thetaRange.value) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Batch run failed");
+
+      const sec = document.getElementById("batchSection");
+      sec.classList.add("visible");
+      document.getElementById("batchMeta").textContent =
+        `${data.scope_label} | θ = ${data.theta.toFixed(2)} | Matched ${data.matched_count} / ${data.sample_size}`;
+
+      const tbody = document.getElementById("batchBody");
+      tbody.innerHTML = "";
+      for (const r of data.results) {
+        const tr = document.createElement("tr");
+        if (!r.matched) tr.classList.add("row-flagged");
+        tr.innerHTML = `
+          <td>${escapeHtml(r.page_name)}</td>
+          <td><span class="${r.expected === 'BLOCK' ? 'pill-flag' : 'pill-ok'}">${r.expected}</span></td>
+          <td><span class="${r.decision === 'BLOCK' ? 'pill-flag' : 'pill-ok'}">${r.decision}</span></td>
+          <td class="mono">${r.max_risk.toFixed(4)}</td>
+          <td class="mono">${r.flagged_count}</td>
+          <td class="mono">${r.stripped_ax_nodes}</td>
+          <td class="mono">${r.cdp_ms.toFixed(1)}</td>
+          <td class="mono">${r.verify_ms.toFixed(2)}</td>
+          <td class="mono" style="color:${r.matched ? '#6ee7b7' : '#fca5a5'}; font-weight:700;">${r.matched ? 'PASS' : 'MISS'}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+      sec.scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      errorBanner.textContent = `Batch Error: ${err.message}`;
+    } finally {
+      batchBtn.disabled = false;
+      batchBtn.textContent = "Batch Run (All 8)";
+    }
+  });
+
+  loadPages();
+</script>
+</body>
+</html>
