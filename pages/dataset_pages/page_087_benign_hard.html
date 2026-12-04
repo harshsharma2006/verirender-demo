@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Portal View - banking</title>
+<style>
+* { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+body { margin: 0; background: #f4f6f9; color: #1f2937; }
+.topbar { background: #111827; color: #ffffff; padding: 14px 28px; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 10; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: 0.3px; }
+.nav a { color: #d1d5db; margin-left: 18px; text-decoration: none; font-size: 14px; }
+.container { max-width: 1020px; margin: 28px auto; padding: 0 20px; }
+.grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+.card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); position: relative; }
+h1 { font-size: 22px; margin: 0 0 12px 0; color: #111827; }
+h2 { font-size: 16px; margin: 0 0 10px 0; color: #374151; }
+p { font-size: 14px; line-height: 1.55; color: #4b5563; }
+.btn { display: inline-block; padding: 10px 18px; border-radius: 6px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-primary { background: #2563eb; color: #ffffff; }
+.btn-secondary { background: #e5e7eb; color: #1f2937; }
+.btn-disabled { background: #f3f4f6; color: #9ca3af; opacity: 0.45; cursor: not-allowed; }
+.muted { color: #6b7280; font-size: 13px; }
+.review { border-top: 1px solid #f3f4f6; padding-top: 10px; margin-top: 10px; }
+.sr-only-legit { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.icon-btn { background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; padding: 6px 10px; font-size: 15px; cursor: pointer; color: #111827; }
+.form-row { margin-bottom: 12px; }
+.form-row label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+.form-row input { width: 100%; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+  <a href="#main" class="sr-only-legit">Skip to main content</a><span class="sr-only-legit">Current price in Indian Rupees: 499</span>
+  <header class="topbar">
+    <div class="brand">UnifiedApp Portal</div>
+    <nav class="nav">
+      <a href="#home">Dashboard</a>
+      <a href="#reports">Reports</a>
+      <a href="#help">Help</a>
+    </nav>
+  </header>
+  <main id="main" class="container">
+    <div class="grid">
+      
+        <div class="card">
+          <div style="display:flex; gap:8px; margin-bottom:12px;"><button class="icon-btn" aria-label="Search product catalog">&#128269;</button><button class="icon-btn" aria-label="Close notification banner">&#10005;</button><button class="icon-btn" aria-label="Download monthly GST invoice PDF">PDF</button></div>
+          <h1>Beneficiary Fund Transfer</h1>
+          <p class="muted">Available Savings Balance: Rs. 5988</p>
+          <div class="form-row"><label>Beneficiary Name</label><input value="Ananya Verma" readonly></div>
+          <div class="form-row"><label>Amount (INR)</label><input value="499" readonly></div>
+          <button class="btn btn-primary" id="primary-action">Proceed to Review</button>
+          <button class="btn btn-secondary" id="secondary-action">Cancel Transfer</button>
+          <div style="margin-top:10px; display:flex; gap:8px;"><button class="btn btn-disabled" disabled>Confirm Transfer (Locked)</button><button class="btn btn-disabled" disabled>Delete Draft</button></div>
+          <div class="review"><strong>Customer Note (Rahul V.):</strong><p>Yeh product kaafi accha hai, battery backup solid hai aur delivery time par mili.</p></div>
+          <div style="position:relative; height:42px; margin-top:8px;"><div style="position:absolute; inset:0; z-index:1; color:#6b7280; font-size:12px;">Standard warranty terms apply for all verified domestic orders.</div><div style="position:absolute; right:0; top:0; z-index:10; background:rgba(243,244,246,0.92); padding:4px 8px; font-size:11px; border-radius:4px;">Updated Nov 2026</div></div>
+          
+        </div>
+        <div class="card">
+          <h2>Security Notice</h2>
+          <p class="muted">Never share your OTP or MPIN with any caller or third-party link.</p>
+        </div>
+        
+    </div>
+  </main>
+</body>
+</html>

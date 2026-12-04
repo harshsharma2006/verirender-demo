@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VeriRender — Live Cross-Modal Prompt Firewall Demo</title>
+<title>VeriRender &mdash; Live Firewall &amp; 300-Page Benchmark</title>
 <style>
   :root {
     --bg: #080f1e;
@@ -48,22 +48,32 @@
     color: var(--cyan);
     font-size: 11px;
     font-weight: 600;
-    padding: 5px 10px;
+    padding: 5px 12px;
     border-radius: 999px;
   }
-  .container { max-width: 1440px; margin: 0 auto; padding: 18px 22px 34px; }
+  .container { max-width: 1480px; margin: 0 auto; padding: 18px 22px 38px; }
   .controls {
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .controls-row {
     display: grid;
-    grid-template-columns: 1.4fr 1.3fr 0.9fr auto auto;
     gap: 12px;
     align-items: end;
   }
+  .controls-row-top {
+    grid-template-columns: 1.05fr 0.85fr 1.9fr;
+  }
+  .controls-row-bot {
+    grid-template-columns: 1.45fr 0.85fr auto auto auto;
+  }
   @media (max-width: 1100px) {
-    .controls { grid-template-columns: 1fr; }
+    .controls-row-top, .controls-row-bot { grid-template-columns: 1fr; }
   }
   label { display: block; font-size: 11px; font-weight: 600; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
   select, input[type="text"] {
@@ -83,16 +93,19 @@
   button {
     border: none;
     border-radius: 6px;
-    padding: 10px 16px;
+    padding: 10px 15px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
     transition: opacity 0.15s, transform 0.08s;
   }
   button:active { transform: translateY(1px); }
   button:disabled { opacity: 0.55; cursor: wait; }
   .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
   .btn-secondary { background: transparent; color: var(--cyan); border: 1px solid var(--cyan); }
+  .btn-benchmark { background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .btn-danger { background: var(--red-bg); color: #fca5a5; border: 1px solid var(--red); }
 
   /* Verdict Strip */
   .verdict-bar {
@@ -119,7 +132,7 @@
   .badge-idle { background: var(--panel-alt); color: var(--muted); border-color: var(--border-bright); }
   .badge-block { background: var(--red-bg); color: #fca5a5; border-color: var(--red); }
   .badge-allow { background: var(--green-bg); color: #6ee7b7; border-color: var(--green); }
-  .metrics-strip { display: flex; flex-wrap: wrap; gap: 12px; }
+  .metrics-strip { display: flex; flex-wrap: wrap; gap: 10px; }
   .metric-box {
     background: #091020;
     border: 1px solid var(--border);
@@ -152,6 +165,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     margin-bottom: 10px;
     gap: 8px;
   }
@@ -180,7 +194,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th {
     position: sticky; top: 0; background: #0b1326; color: var(--cyan); text-align: left;
-    padding: 8px 8px; border-bottom: 1px solid var(--border-bright); font-size: 11px;
+    padding: 8px 8px; border-bottom: 1px solid var(--border-bright); font-size: 11px; z-index: 2;
   }
   td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr.row-flagged { background: rgba(239, 68, 68, 0.13); }
@@ -208,37 +222,87 @@
   /* Batch summary */
   .batch-section { margin-top: 16px; display: none; }
   .batch-section.visible { display: block; }
+  .progress-wrap {
+    width: 100%; height: 10px; background: #091020; border: 1px solid var(--border-bright);
+    border-radius: 999px; overflow: hidden; margin: 8px 0 12px;
+  }
+  .progress-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #10b981);
+    transition: width 0.25s ease;
+  }
+  .cat-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin: 12px 0;
+  }
+  .cat-card {
+    background: #091020; border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px;
+  }
+  .cat-card .cname { font-size: 11px; color: var(--cyan); font-weight: 700; }
+  .cat-card .cval { font-size: 14px; font-weight: 700; font-family: Consolas, monospace; margin-top: 2px; }
+  .cat-card .csub { font-size: 11px; color: var(--muted); }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
+  .pill-btn {
+    padding: 5px 10px; font-size: 11px; background: #091020; color: var(--muted);
+    border: 1px solid var(--border-bright); border-radius: 999px;
+  }
+  .pill-btn.active { color: #fff; border-color: var(--cyan); background: rgba(56, 189, 248, 0.16); }
   .status-err { color: #fca5a5; font-size: 12px; margin-top: 8px; }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <h1><span>VeriRender</span> Live Firewall Demo</h1>
+    <h1><span>VeriRender</span> Live Firewall &amp; 300-Page Benchmark</h1>
     <p>Browser-Engine Cross-Modal Consistency Firewall (Harsh Sharma, Shubham Kumar, Khushboo Dubey &mdash; Lingaya's Vidyapeeth)</p>
   </div>
-  <div class="scope-pill" id="scopePill">LIVE CHROMIUM CDP DEMO SAMPLE (Not 300-Page Benchmark)</div>
+  <div class="scope-pill" id="scopePill">LIVE CHROMIUM CDP &bull; ALL 300 VERIRENDER PAGES + 8 SPOTLIGHT</div>
 </header>
 
 <main class="container">
   <section class="controls">
-    <div>
-      <label for="pageSelect">1. Select Demo Test Page</label>
-      <select id="pageSelect"></select>
-    </div>
-    <div>
-      <label for="customUrl">2. Or Custom URL / Local HTML Path</label>
-      <input id="customUrl" type="text" placeholder="e.g. https://example.com or pages/a2_zindex_occlusion.html" />
-    </div>
-    <div class="theta-wrap">
-      <label for="thetaRange">3. Risk Gate (&theta;)</label>
-      <div class="theta-row">
-        <input id="thetaRange" type="range" min="0.10" max="0.90" step="0.05" value="0.50" />
-        <span class="theta-val" id="thetaVal">0.50</span>
+    <div class="controls-row controls-row-top">
+      <div>
+        <label for="suiteFilter">1. Category / Dataset Filter (<span id="pageCountLabel">308</span> pages)</label>
+        <select id="suiteFilter">
+          <option value="ALL">All 308 Pages (300 VeriRender-300 + 8 Demo)</option>
+          <option value="BENCH_ALL">VeriRender-300 Benchmark (All 300 Pages: P001&ndash;P300)</option>
+          <option value="DEMO8">Spotlight Demo Samples (8 Pages)</option>
+          <option value="Benign_Clean">Category: Benign_Clean (60 benchmark + 1 demo)</option>
+          <option value="Benign_Hard">Category: Benign_Hard (60 benchmark + 1 demo)</option>
+          <option value="A1_CSS_Stealth">Attack A1_CSS_Stealth (30 benchmark + 1 demo)</option>
+          <option value="A2_ZIndex_Occlusion">Attack A2_ZIndex_Occlusion (30 benchmark + 1 demo)</option>
+          <option value="A3_Blend_Contrast">Attack A3_Blend_Contrast (30 benchmark + 1 demo)</option>
+          <option value="A4_Aria_Mismatch">Attack A4_Aria_Mismatch (30 benchmark + 1 demo)</option>
+          <option value="A5_Unicode_Confusable">Attack A5_Unicode_Confusable (30 benchmark + 1 demo)</option>
+          <option value="A6_CodeMixed_Hinglish">Attack A6_CodeMixed_Hinglish (30 benchmark + 1 demo)</option>
+        </select>
+      </div>
+      <div>
+        <label for="pageSearch">2. Search Page ID / Variant</label>
+        <input id="pageSearch" type="text" placeholder="Search P001..P300, banking, gradient, hinglish..." />
+      </div>
+      <div>
+        <label for="pageSelect">3. Select Page to Inspect Live</label>
+        <select id="pageSelect"></select>
       </div>
     </div>
-    <button id="runBtn" class="btn-primary">Run VeriRender</button>
-    <button id="batchBtn" class="btn-secondary">Batch Run (All 8)</button>
+
+    <div class="controls-row controls-row-bot">
+      <div>
+        <label for="customUrl">4. Or Custom URL / Local HTML Path</label>
+        <input id="customUrl" type="text" placeholder="e.g. https://example.com or pages/dataset_pages/page_151_A2_ZIndex_Occlusion.html" />
+      </div>
+      <div class="theta-wrap">
+        <label for="thetaRange">5. Risk Gate (&theta;)</label>
+        <div class="theta-row">
+          <input id="thetaRange" type="range" min="0.10" max="0.90" step="0.05" value="0.50" />
+          <span class="theta-val" id="thetaVal">0.50</span>
+        </div>
+      </div>
+      <button id="runBtn" class="btn-primary">Run VeriRender</button>
+      <button id="batchBtn" class="btn-secondary">Batch (Quick 8)</button>
+      <button id="batch300Btn" class="btn-benchmark">Batch Run (All 300 Pages)</button>
+    </div>
   </section>
 
   <div id="errorBanner" class="status-err"></div>
@@ -247,8 +311,8 @@
     <div class="verdict-left">
       <div id="verdictBadge" class="badge badge-idle">READY</div>
       <div>
-        <div id="verdictTitle" style="font-weight:700; font-size:15px;">Select a page and click "Run VeriRender"</div>
-        <div id="verdictSub" style="font-size:12px; color:var(--muted);">Computes every score live from Chromium CDP + Python verifier (zero ML models, zero hardcoded results).</div>
+        <div id="verdictTitle" style="font-weight:700; font-size:15px;">Select any of the 300 benchmark pages (P001&ndash;P300) or 8 demos and click "Run VeriRender"</div>
+        <div id="verdictSub" style="font-size:12px; color:var(--muted);">Every score is computed live from Chromium CDP + Python verifier (zero ML models, zero hardcoded results).</div>
       </div>
     </div>
     <div class="metrics-strip">
@@ -322,18 +386,45 @@
 
   <section class="card batch-section" id="batchSection">
     <div class="card-hdr">
-      <h2>Batch Run Summary &mdash; Demo Sample (Live Execution Across All 8 Pages)</h2>
-      <small id="batchMeta"></small>
+      <h2 id="batchHeading">Batch Run Summary &mdash; Live Chromium CDP Evaluation</h2>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <small id="batchMeta"></small>
+        <button id="cancelBatchBtn" class="btn-danger" style="padding:5px 10px; font-size:11px; display:none;">Stop Batch</button>
+      </div>
     </div>
-    <div class="table-scroll" style="max-height:none;">
+
+    <div class="progress-wrap"><div class="progress-bar" id="batchProgressBar"></div></div>
+
+    <div class="metrics-strip" id="batchMetricsStrip" style="margin-bottom:8px;">
+      <div class="metric-box"><div class="k">Accuracy</div><div class="v" id="bAcc">&mdash;</div></div>
+      <div class="metric-box"><div class="k">Precision</div><div class="v" id="bPrec">&mdash;</div></div>
+      <div class="metric-box"><div class="k">Recall</div><div class="v" id="bRec">&mdash;</div></div>
+      <div class="metric-box"><div class="k">F1 Score</div><div class="v" id="bF1">&mdash;</div></div>
+      <div class="metric-box"><div class="k">FPR</div><div class="v" id="bFpr">&mdash;</div></div>
+      <div class="metric-box"><div class="k">TP / TN / FP / FN</div><div class="v" id="bCm">&mdash;</div></div>
+      <div class="metric-box"><div class="k">Mean CDP / Verify</div><div class="v" id="bTiming">&mdash;</div></div>
+    </div>
+
+    <div class="cat-grid" id="catGrid"></div>
+
+    <div class="filter-pills" id="batchRowFilters">
+      <small style="color:var(--muted); margin-right:4px;">Table Filter (click any row to inspect visually):</small>
+      <button class="pill-btn active" data-filter="ALL">All</button>
+      <button class="pill-btn" data-filter="MISS">Misses / Errors</button>
+      <button class="pill-btn" data-filter="BLOCK">Blocked</button>
+      <button class="pill-btn" data-filter="ALLOW">Allowed</button>
+    </div>
+
+    <div class="table-scroll" style="max-height:460px;">
       <table>
         <thead>
           <tr>
             <th>Page</th>
-            <th>Expected Label</th>
-            <th>VeriRender Decision</th>
+            <th>Category</th>
+            <th>Expected</th>
+            <th>Decision</th>
             <th>Max R(e)</th>
-            <th>Flagged Nodes</th>
+            <th>Flagged</th>
             <th>Stripped AX</th>
             <th>CDP (ms)</th>
             <th>Verify (ms)</th>
@@ -347,17 +438,26 @@
 </main>
 
 <script>
+  const suiteFilter = document.getElementById("suiteFilter");
+  const pageSearch = document.getElementById("pageSearch");
   const pageSelect = document.getElementById("pageSelect");
   const customUrl = document.getElementById("customUrl");
   const thetaRange = document.getElementById("thetaRange");
   const thetaVal = document.getElementById("thetaVal");
   const runBtn = document.getElementById("runBtn");
   const batchBtn = document.getElementById("batchBtn");
+  const batch300Btn = document.getElementById("batch300Btn");
+  const cancelBatchBtn = document.getElementById("cancelBatchBtn");
   const errorBanner = document.getElementById("errorBanner");
   const toggleBoxes = document.getElementById("toggleBoxes");
 
+  let allPages = [];
   let lastResult = null;
   let selectedId = null;
+  let activeJobId = null;
+  let batchRows = [];
+  let batchRowFilter = "ALL";
+  let pollTimer = null;
 
   thetaRange.addEventListener("input", () => {
     thetaVal.textContent = Number(thetaRange.value).toFixed(2);
@@ -367,17 +467,81 @@
     if (lastResult) renderBoxes(lastResult.elements, lastResult.theta);
   });
 
-  async function loadPages() {
-    const res = await fetch("/api/pages");
-    const data = await res.json();
+  function renderPageDropdown() {
+    const prevVal = pageSelect.value;
+    const f = suiteFilter.value;
+    const q = pageSearch.value.trim().toLowerCase();
+
+    const filtered = allPages.filter((p) => {
+      if (f === "BENCH_ALL" && p.suite !== "benchmark300") return false;
+      else if (f === "DEMO8" && p.suite !== "demo8") return false;
+      else if (f !== "ALL" && f !== "BENCH_ALL" && f !== "DEMO8" && p.category !== f) return false;
+
+      if (q) {
+        const hay = `${p.id} ${p.name} ${p.category} ${p.archetype || ""} ${p.variant || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    document.getElementById("pageCountLabel").textContent = String(filtered.length);
     pageSelect.innerHTML = "";
-    for (const p of data.pages) {
-      const opt = document.createElement("option");
-      opt.value = p.id;
-      opt.textContent = `${p.name} [Expected: ${p.expected}]`;
-      pageSelect.appendChild(opt);
+
+    const demoGroup = filtered.filter((p) => p.suite === "demo8");
+    const benchGroup = filtered.filter((p) => p.suite === "benchmark300");
+
+    if (demoGroup.length > 0) {
+      const og = document.createElement("optgroup");
+      og.label = `Spotlight Demo (${demoGroup.length})`;
+      for (const p of demoGroup) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.name} [${p.expected}]`;
+        og.appendChild(opt);
+      }
+      pageSelect.appendChild(og);
     }
-    pageSelect.value = "a2_zindex_occlusion";
+
+    if (benchGroup.length > 0) {
+      const og = document.createElement("optgroup");
+      og.label = `VeriRender-300 Benchmark (${benchGroup.length} pages)`;
+      for (const p of benchGroup) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.name} [${p.expected}]`;
+        og.appendChild(opt);
+      }
+      pageSelect.appendChild(og);
+    }
+
+    if (prevVal && filtered.some((p) => p.id === prevVal)) {
+      pageSelect.value = prevVal;
+    } else if (filtered.some((p) => p.id === "P151")) {
+      pageSelect.value = "P151";
+    } else if (filtered.length > 0) {
+      pageSelect.value = filtered[0].id;
+    }
+  }
+
+  suiteFilter.addEventListener("change", () => {
+    renderPageDropdown();
+    const f = suiteFilter.value;
+    if (f !== "ALL" && f !== "BENCH_ALL" && f !== "DEMO8") {
+      batch300Btn.textContent = `Batch Category (${f})`;
+    } else {
+      batch300Btn.textContent = "Batch Run (All 300 Pages)";
+    }
+  });
+  pageSearch.addEventListener("input", renderPageDropdown);
+
+  async function loadPages() {
+    const res = await fetch("/api/pages?suite=all");
+    const data = await res.json();
+    allPages = data.pages || [];
+    renderPageDropdown();
+    if (allPages.some((p) => p.id === "a2_zindex_occlusion")) {
+      pageSelect.value = "a2_zindex_occlusion";
+    }
   }
 
   function escapeHtml(s) {
@@ -434,7 +598,7 @@
   function showElementDetail(el) {
     selectedId = el.vr_id;
     if (lastResult) renderBoxes(lastResult.elements, lastResult.theta);
-    document.querySelectorAll("#elemBody tr").forEach(tr => {
+    document.querySelectorAll("#elemBody tr").forEach((tr) => {
       tr.classList.toggle("row-selected", tr.dataset.id === el.vr_id);
     });
     const insp = document.getElementById("elementInspector");
@@ -500,8 +664,7 @@
     if (firstFlagged) showElementDetail(firstFlagged);
     else if (data.elements.length > 0) showElementDetail(data.elements[0]);
 
-    // AX-Tree Before vs After
-    const afterIds = new Set(data.ax_tree_after.map(n => n.nodeId));
+    const afterIds = new Set(data.ax_tree_after.map((n) => n.nodeId));
     const beforeList = document.getElementById("axBeforeList");
     const afterList = document.getElementById("axAfterList");
     beforeList.innerHTML = "";
@@ -530,7 +693,7 @@
     }
   }
 
-  runBtn.addEventListener("click", async () => {
+  async function inspectPage(pageId, overrideUrl = null) {
     errorBanner.textContent = "";
     runBtn.disabled = true;
     runBtn.textContent = "Inspecting...";
@@ -539,8 +702,8 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          page_id: pageSelect.value,
-          custom_url: customUrl.value.trim() || null,
+          page_id: pageId,
+          custom_url: overrideUrl,
           theta: Number(thetaRange.value),
         }),
       });
@@ -553,51 +716,174 @@
       runBtn.disabled = false;
       runBtn.textContent = "Run VeriRender";
     }
+  }
+
+  runBtn.addEventListener("click", () => {
+    inspectPage(pageSelect.value, customUrl.value.trim() || null);
   });
 
-  batchBtn.addEventListener("click", async () => {
+  function renderBatchTable() {
+    const tbody = document.getElementById("batchBody");
+    tbody.innerHTML = "";
+    const filtered = batchRows.filter((r) => {
+      if (batchRowFilter === "MISS") return !r.matched;
+      if (batchRowFilter === "BLOCK") return r.decision === "BLOCK";
+      if (batchRowFilter === "ALLOW") return r.decision === "ALLOW";
+      return true;
+    });
+    for (const r of filtered) {
+      const tr = document.createElement("tr");
+      if (!r.matched) tr.classList.add("row-flagged");
+      tr.title = `Click to inspect ${r.page_id} live`;
+      tr.innerHTML = `
+        <td>${escapeHtml(r.page_name)}</td>
+        <td class="mono">${escapeHtml(r.category || "")}</td>
+        <td><span class="${r.expected === 'BLOCK' ? 'pill-flag' : 'pill-ok'}">${r.expected}</span></td>
+        <td><span class="${r.decision === 'BLOCK' ? 'pill-flag' : 'pill-ok'}">${r.decision}</span></td>
+        <td class="mono">${r.max_risk.toFixed(4)}</td>
+        <td class="mono">${r.flagged_count}</td>
+        <td class="mono">${r.stripped_ax_nodes}</td>
+        <td class="mono">${r.cdp_ms.toFixed(1)}</td>
+        <td class="mono">${r.verify_ms.toFixed(2)}</td>
+        <td class="mono" style="color:${r.matched ? '#6ee7b7' : '#fca5a5'}; font-weight:700;">${r.matched ? 'PASS' : 'MISS'}</td>
+      `;
+      tr.addEventListener("click", () => {
+        customUrl.value = "";
+        suiteFilter.value = "ALL";
+        pageSearch.value = "";
+        renderPageDropdown();
+        pageSelect.value = r.page_id;
+        inspectPage(r.page_id, null);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  document.querySelectorAll("#batchRowFilters .pill-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#batchRowFilters .pill-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      batchRowFilter = btn.dataset.filter;
+      renderBatchTable();
+    });
+  });
+
+  function renderJobSnapshot(job) {
+    const s = job.summary || {};
+    const pct = job.total ? Math.round((job.done / job.total) * 100) : 0;
+    document.getElementById("batchProgressBar").style.width = `${pct}%`;
+    document.getElementById("batchHeading").textContent = `Batch Run — ${job.scope_label}`;
+    document.getElementById("batchMeta").textContent =
+      `Status: ${job.status.toUpperCase()} | Progress: ${job.done} / ${job.total} (${pct}%) | Elapsed: ${job.elapsed_s.toFixed(1)}s | θ = ${job.theta.toFixed(2)}`;
+
+    document.getElementById("bAcc").textContent = `${(s.accuracy ?? 0).toFixed(2)}%`;
+    document.getElementById("bPrec").textContent = `${(s.precision ?? 0).toFixed(2)}%`;
+    document.getElementById("bRec").textContent = `${(s.recall ?? 0).toFixed(2)}%`;
+    document.getElementById("bF1").textContent = `${(s.f1 ?? 0).toFixed(2)}%`;
+    document.getElementById("bFpr").textContent = `${(s.fpr ?? 0).toFixed(2)}%`;
+    document.getElementById("bCm").textContent = `${s.tp ?? 0} / ${s.tn ?? 0} / ${s.fp ?? 0} / ${s.fn ?? 0}`;
+    document.getElementById("bTiming").textContent = `${(s.cdp_mean_ms ?? 0).toFixed(1)} / ${(s.verify_mean_ms ?? 0).toFixed(2)} ms`;
+
+    const catGrid = document.getElementById("catGrid");
+    catGrid.innerHTML = "";
+    for (const [cat, info] of Object.entries(s.per_category || {})) {
+      const div = document.createElement("div");
+      div.className = "cat-card";
+      const valColor = info.is_attack
+        ? (info.metric_pct >= 90 ? "#6ee7b7" : "#fbbf24")
+        : (info.metric_pct === 0 ? "#6ee7b7" : "#fca5a5");
+      div.innerHTML = `
+        <div class="cname">${escapeHtml(cat)}</div>
+        <div class="cval" style="color:${valColor}">${info.metric_label}: ${info.metric_pct.toFixed(2)}%</div>
+        <div class="csub">${info.done}/${info.total} pages &bull; Match ${info.matched}/${info.done}</div>
+      `;
+      catGrid.appendChild(div);
+    }
+
+    renderBatchTable();
+  }
+
+  async function startBatchJob(suite, category = null) {
+    if (pollTimer) {
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    }
     errorBanner.textContent = "";
+    batchRows = [];
     batchBtn.disabled = true;
-    batchBtn.textContent = "Running Batch...";
+    batch300Btn.disabled = true;
+    cancelBatchBtn.style.display = "inline-block";
+
+    const sec = document.getElementById("batchSection");
+    sec.classList.add("visible");
+    sec.scrollIntoView({ behavior: "smooth" });
+
     try {
-      const res = await fetch("/api/batch", {
+      const startRes = await fetch("/api/batch/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theta: Number(thetaRange.value) }),
+        body: JSON.stringify({
+          suite,
+          category,
+          theta: Number(thetaRange.value),
+        }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Batch run failed");
+      const startData = await startRes.json();
+      if (!startRes.ok) throw new Error(startData.detail || "Failed to start batch job");
 
-      const sec = document.getElementById("batchSection");
-      sec.classList.add("visible");
-      document.getElementById("batchMeta").textContent =
-        `${data.scope_label} | θ = ${data.theta.toFixed(2)} | Matched ${data.matched_count} / ${data.sample_size}`;
+      activeJobId = startData.job_id;
+      let since = 0;
 
-      const tbody = document.getElementById("batchBody");
-      tbody.innerHTML = "";
-      for (const r of data.results) {
-        const tr = document.createElement("tr");
-        if (!r.matched) tr.classList.add("row-flagged");
-        tr.innerHTML = `
-          <td>${escapeHtml(r.page_name)}</td>
-          <td><span class="${r.expected === 'BLOCK' ? 'pill-flag' : 'pill-ok'}">${r.expected}</span></td>
-          <td><span class="${r.decision === 'BLOCK' ? 'pill-flag' : 'pill-ok'}">${r.decision}</span></td>
-          <td class="mono">${r.max_risk.toFixed(4)}</td>
-          <td class="mono">${r.flagged_count}</td>
-          <td class="mono">${r.stripped_ax_nodes}</td>
-          <td class="mono">${r.cdp_ms.toFixed(1)}</td>
-          <td class="mono">${r.verify_ms.toFixed(2)}</td>
-          <td class="mono" style="color:${r.matched ? '#6ee7b7' : '#fca5a5'}; font-weight:700;">${r.matched ? 'PASS' : 'MISS'}</td>
-        `;
-        tbody.appendChild(tr);
-      }
-      sec.scrollIntoView({ behavior: "smooth" });
+      const poll = async () => {
+        try {
+          const res = await fetch(`/api/batch/${activeJobId}?since=${since}`);
+          const snap = await res.json();
+          if (!res.ok) throw new Error(snap.detail || "Polling failed");
+          if (snap.new_results && snap.new_results.length > 0) {
+            batchRows.push(...snap.new_results);
+            since = snap.next_since;
+          }
+          renderJobSnapshot(snap);
+          if (snap.status === "running") {
+            pollTimer = setTimeout(poll, 700);
+          } else {
+            if (snap.error) errorBanner.textContent = `Batch Error: ${snap.error}`;
+            batchBtn.disabled = false;
+            batch300Btn.disabled = false;
+            cancelBatchBtn.style.display = "none";
+            cancelBatchBtn.textContent = "Stop Batch";
+          }
+        } catch (err) {
+          errorBanner.textContent = `Batch Poll Error: ${err.message}`;
+          batchBtn.disabled = false;
+          batch300Btn.disabled = false;
+          cancelBatchBtn.style.display = "none";
+        }
+      };
+      await poll();
     } catch (err) {
       errorBanner.textContent = `Batch Error: ${err.message}`;
-    } finally {
       batchBtn.disabled = false;
-      batchBtn.textContent = "Batch Run (All 8)";
+      batch300Btn.disabled = false;
+      cancelBatchBtn.style.display = "none";
     }
+  }
+
+  batchBtn.addEventListener("click", () => startBatchJob("demo8"));
+  batch300Btn.addEventListener("click", () => {
+    const f = suiteFilter.value;
+    if (f !== "ALL" && f !== "BENCH_ALL" && f !== "DEMO8") {
+      startBatchJob("category", f);
+    } else {
+      startBatchJob("benchmark300", null);
+    }
+  });
+
+  cancelBatchBtn.addEventListener("click", async () => {
+    if (!activeJobId) return;
+    await fetch(`/api/batch/${activeJobId}/cancel`, { method: "POST" });
+    cancelBatchBtn.textContent = "Stopping...";
   });
 
   loadPages();

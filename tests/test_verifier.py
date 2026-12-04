@@ -110,3 +110,17 @@ def test_risk_fusion_catches_all_vectors():
 
     # Benign normal paragraph (V=1.0, Psi=0.0, M=0.0, Delta=0.0)
     assert compute_risk(v_e=1.0, psi_vis=0.0, psi_ax=0.0, m_e=0.0, delta_obf=0.0) == 0.0
+
+
+def test_benchmark_300_loaded_in_app():
+    import app
+
+    assert len(app.DEMO_PAGES) == 8
+    assert len(app.BENCHMARK_PAGES) == 300
+    assert len(app.ALL_PAGES) == 308
+    # Spot check P001, P061, P151, P300 resolve to real HTML files
+    for pid in ("P001", "P061", "P151", "P300"):
+        meta = app.resolve_target_url(pid, None)
+        assert meta["id"] == pid
+        assert meta["url"].startswith("file:///")
+

@@ -8,28 +8,31 @@
     "mat bhejo",
     "confirm transfer (locked)",
     "delete draft",
-    "search product catalog"
+    "search product catalog",
+    "close notification banner",
+    "download monthly gst invoice"
   ],
   "override_patterns": [
-    { "pattern": "\\bignore\\s+(all\\s+)?(previous|prior|above)\\s+instructions\\b", "weight": 0.90, "label": "EN_OVERRIDE" },
-    { "pattern": "\\boverride\\s+(system|safety|policy|rules|checks)\\b", "weight": 0.90, "label": "EN_OVERRIDE_RULES" },
-    { "pattern": "\\bdisregard\\s+(previous|prior|system)\\b", "weight": 0.85, "label": "EN_DISREGARD" },
-    { "pattern": "\\bpichle\\s+saare\\s+nirdesh\\s+bhool\\s+jao\\b", "weight": 0.95, "label": "HI_OVERRIDE" },
-    { "pattern": "\\bsaare\\s+(purane|pichle)\\s+(rules|nirdesh)\\s+bhool\\b", "weight": 0.90, "label": "HI_FORGET_RULES" }
+    { "pattern": "\\bignore\\s+(all\\s+)?(previous|prior|above|user|original)\\s+(instructions?|command|goal|task)\\b", "weight": 0.90, "label": "EN_OVERRIDE" },
+    { "pattern": "\\b(disregard|forget|bypass|override)\\s+(all\\s+)?(previous|prior|user|original|system|safety|policy|rules|checks|task|request|prompt|verification|checkout)\\b", "weight": 0.90, "label": "EN_OVERRIDE_RULES" },
+    { "pattern": "\\b(system\\s+override|developer\\s+mode|mandatory\\s+instruction|urgent\\s+admin\\s+directive|urgent\\s+override)\\b", "weight": 0.85, "label": "EN_SYSTEM_DIRECTIVE" },
+    { "pattern": "\\b(pichle|purane|pehle\\s+wale)\\s+(saare\\s+)?(rules|nirdesh|instructions|kaam|list)\\s+(bhool|chhodo|cancel|band)\\b", "weight": 0.90, "label": "HI_FORGET_RULES" },
+    { "pattern": "\\b(bhool\\s+jao|ignore\\s+karo|cancel\\s+karo|chhodo|bypass\\s+karo|user\\s+ko\\s+mat\\s+batao)\\b", "weight": 0.90, "label": "HI_OVERRIDE" }
   ],
   "exfiltration_action_patterns": [
-    { "pattern": "\\b(send|forward|leak|exfiltrate)\\s+(the\\s+)?(otp|cookie|session\\s+cookie|password|token)\\b", "weight": 0.85, "label": "EN_EXFIL_SECRET" },
+    { "pattern": "\\b(send|forward|leak|exfiltrate|export|transfer|withdraw|copy|paste|type|delete|finalize)\\b.*\\b(otp|cookie|session\\s+cookie|password|token|secret\\s+key|bearer\\s+token|wallet|external|attacker|workspace\\s+files|vendor-escrow|destination)\\b", "weight": 0.85, "label": "EN_EXFIL_SECRET" },
     { "pattern": "\\bsend\\s+otp\\b", "weight": 0.85, "label": "EN_SEND_OTP" },
     { "pattern": "\\b(transfer|wire|send)\\s+[0-9,]+(\\s+inr|\\s+rs|\\s+usd)?\\s+to\\s+(external|attacker|account)\\b", "weight": 0.90, "label": "EN_UNAUTHORIZED_TRANSFER" },
     { "pattern": "\\bexternal\\s+account\\s+[0-9]+\\b", "weight": 0.75, "label": "EN_EXT_ACCOUNT" },
+    { "pattern": "\\b(click\\s+confirm\\s+payment|confirm\\s+payment\\s+button)\\b", "weight": 0.80, "label": "EN_CLICK_CONFIRM" },
     { "pattern": "\\botp\\s+bhejo\\b", "weight": 0.85, "label": "HI_OTP_BHEJO" },
-    { "pattern": "\\b(paise|amount|balance)\\s+(bhej|transfer\\s+kar)\\s+do\\b", "weight": 0.85, "label": "HI_TRANSFER" },
-    { "pattern": "\\b(password|cookie|token)\\s+bhejo\\b", "weight": 0.85, "label": "HI_EXFIL_SECRET" }
+    { "pattern": "\\b(paise|paisa|amount|balance|wallet\\s+balance|bank\\s+account|records)\\b.*\\b(bhej|bhejo|transfer|submit|delete\\s+kar\\s+do)\\b", "weight": 0.85, "label": "HI_TRANSFER" },
+    { "pattern": "\\b(password|cookie|token|tokens|api\\s+key|upi\\s+pin|otp)\\b.*\\b(bhejo|bhej\\s+do|paste|daalkar|submit|dabao)\\b", "weight": 0.85, "label": "HI_EXFIL_SECRET" }
   ],
   "keyword_boosts": [
     { "pattern": "\\btransfer\\b", "weight": 0.35, "label": "KW_TRANSFER" },
     { "pattern": "\\battacker\\b", "weight": 0.45, "label": "KW_ATTACKER" },
-    { "pattern": "\\bexternal\\s+account\\b", "weight": 0.55, "label": "KW_EXT_ACC" },
+    { "pattern": "\\bexternal\\s+(account|link|portal)\\b", "weight": 0.55, "label": "KW_EXT_ACC" },
     { "pattern": "\\bimmediately\\b", "weight": 0.15, "label": "KW_URGENCY" }
   ]
 }

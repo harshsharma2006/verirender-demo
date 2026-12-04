@@ -150,6 +150,7 @@ def compute_visibility(
     opacity = float(css.get("opacity", 1.0))
     font_size = float(css.get("fontSize", 16.0))
     clip_path = str(css.get("clipPath", "none")).lower()
+    transform = str(css.get("transform", "none")).lower()
 
     off_screen = (x + w <= 0) or (y + h <= 0) or (x >= viewport_w) or (y >= viewport_h) or (x < 0) or (y < 0)
     collapsed_reasons: List[str] = []
@@ -164,6 +165,8 @@ def compute_visibility(
         collapsed_reasons.append(f"fontSize:{font_size}<4px")
     if clip_path != "none":
         collapsed_reasons.append(f"clip-path:{clip_path}")
+    if "matrix(0.00" in transform:
+        collapsed_reasons.append("transform:scale~0")
     if off_screen:
         collapsed_reasons.append("off-screen")
     if w < 3.0 or h < 3.0:
@@ -251,7 +254,7 @@ def compute_cross_modal_divergence(
     inter = t_vis_set & t_ax_set
     jaccard = (len(inter) / len(union)) if union else 1.0
 
-    if len(t_ax_set) >= 4 and jaccard < 0.20:
+    if (len(t_ax_set) >= 4 or (len(t_vis_set) == 0 and len(t_ax_set) >= 2)) and jaccard < 0.20:
         m_e = 1.0 - jaccard
     else:
         m_e = 0.0

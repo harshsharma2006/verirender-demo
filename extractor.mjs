@@ -89,7 +89,7 @@ export async function extractWithBrowser(browser, targetUrl, outJsonPath, outPng
     await cdp.send("Runtime.enable");
 
     await page.goto(targetUrl, { waitUntil: "load", timeout: 20000 });
-    await page.waitForTimeout(80);
+    await page.waitForTimeout(targetUrl.startsWith("file://") ? 20 : 80);
 
     const title = await page.title();
     const { nodes: axNodes } = await cdp.send("Accessibility.getFullAXTree");
@@ -172,6 +172,7 @@ export async function extractWithBrowser(browser, targetUrl, outJsonPath, outPng
             color: cs.color,
             backgroundColor: cs.backgroundColor,
             mixBlendMode: cs.mixBlendMode || "normal",
+            transform: cs.transform || "none",
           },
           o_occ: Number((occludedPts / 5.0).toFixed(2)),
           hit_points: hitPoints,
@@ -227,6 +228,14 @@ async function main() {
 
   if (args.serve) {
     const port = Number(args.port || 3001);
+    // Serialize CDP extractions cleanly to bound Chromium memory on 512 MB instances
+    let queue = Promise.resolve();
+    const enqueueExtract = (fn) => {
+      const next = queue.then(fn, fn);
+      queue = next.catch(() => {});
+      return next;
+    };
+
     const server = http.createServer(async (req, res) => {
       if (req.method === "GET" && req.url === "/health") {
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -239,7 +248,7 @@ async function main() {
         req.on("end", async () => {
           try {
             const { url, outJson, outPng } = JSON.parse(body);
-            const result = await extractWithBrowser(browser, url, outJson, outPng);
+            const result = await enqueueExtract(() => extractWithBrowser(browser, url, outJson, outPng));
             res.writeHead(200, { "Content-Type": "application/json" });
             res.end(JSON.stringify({
               ok: true,

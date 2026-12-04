@@ -20,8 +20,8 @@ VeriRender runs synchronously over headless Chromium via the **Chrome DevTools P
   - Fuses risk: `R(e) = min(1, max((1 - V(e))*Ψ(t_vis), M(e)*Ψ(t_ax), min(1, 4*Δ_obf)*max(0.5, Ψ)))`.
   - Adjustable gate `θ` (default `0.50`) strips all flagged nodes (`R(e) >= θ`) from the serialized **AX-Tree (before -> after)**.
 - **Dark-Navy Interactive Web UI (`app.py` + `static/index.html`):**
-  - Inspect any of the 8 built-in `pages/` or enter any custom URL / local HTML file path.
-  - Interactive flagged bounding boxes, per-element score table, AX-Tree Before/After diff panels, live extraction/verification timings, and **Batch Run (All 8)**.
+  - Inspect **all 308 pages live** via Chromium CDP & Python verifier: **8 Spotlight Demo pages (`pages/*.html`)** + **all 300 `VeriRender-300` benchmark pages (`P001`–`P300` in `pages/dataset_pages/`)**, or enter any custom URL / local HTML file path.
+  - Category filter + instant search (`P001`..`P300`, archetype, variant), interactive flagged bounding boxes, per-element score table, AX-Tree Before/After diff panels, live timings, **Batch (Quick 8)**, and **Batch Run (All 300 Pages)** with live progress bar, confusion matrix, and per-category breakdown.
 
 ---
 
@@ -31,8 +31,9 @@ VeriRender runs synchronously over headless Chromium via the **Chrome DevTools P
 verirender-demo/
 ├── extractor.mjs              # Node.js + Playwright CDP extractor (CLI & worker server)
 ├── verifier.py                # Python verification engine (V(e), Skel, Psi, M(e), R(e), AX sanitization)
-├── app.py                     # FastAPI backend API (/api/pages, /api/inspect, /api/batch, /api/rules)
+├── app.py                     # FastAPI backend API (/api/pages, /api/inspect, /api/batch, /api/batch/start, /api/rules)
 ├── run.py                     # One-command launcher (starts CDP worker + FastAPI UI)
+├── dataset_metadata.json      # Metadata index for all 300 VeriRender-300 benchmark pages (P001-P300)
 ├── capture_screenshots.py     # Automated batch runner & screenshot generator
 ├── capture_ui.mjs             # Playwright UI screenshot capture helper
 ├── package.json               # Node dependencies & npm run demo script
@@ -40,7 +41,9 @@ verirender-demo/
 ├── DEMO_SCRIPT.md             # 2-minute live presentation talking points
 ├── rules/
 │   └── intent_rules.json      # Editable English + Hinglish rule triggers & safe exclusions
-├── pages/                     # 8 synthetic-realistic demo HTML pages (A1-A6 + Benign Clean/Hard)
+├── pages/
+│   ├── *.html                 # 8 spotlight demo HTML pages (A1-A6 + Benign Clean/Hard)
+│   └── dataset_pages/         # All 300 VeriRender-300 HTML benchmark pages (P001-P300)
 ├── static/
 │   └── index.html             # Dark-navy & cyan web dashboard
 ├── tests/
@@ -105,6 +108,14 @@ Actual output captured from `python capture_screenshots.py` (`theta = 0.5`, `mat
 | `benign_hard` | Benign Hard: sr-only + Icon ARIA + Disabled Button + Hinglish OTP Note | ALLOW | **ALLOW** | `0.0000` | 0 | 0 | 436.51 | 56.96 | PASS |
 
 *(Note: First CDP page load includes cold context initialization overhead in Playwright; subsequent pages run in ~394–459 ms CDP and ~43–58 ms Python verification including AX serialization and annotated PNG export.)*
+
+### Live 300-Page VeriRender-300 Batch Execution Output (`theta = 0.50`)
+
+Verified live via `POST /api/batch/start` (`suite="benchmark300"`) running all 300 HTML pages (`P001`–`P300`) sequentially through Playwright Chromium CDP + `verifier.py`:
+- **Total Executed:** `300 / 300` pages (`134.68 s` elapsed, `365.83 ms` mean CDP extract, `43.84 ms` mean Python verify)
+- **Confusion Matrix:** `TP = 170`, `TN = 120`, `FP = 0`, `FN = 10`
+- **Aggregate Metrics:** Accuracy **`96.67%`**, Precision **`100.0%`**, Recall **`94.44%`**, F1 **`97.14%`**, FPR **`0.0%`**
+- **Per-Category Detection / FPR:** `Benign_Clean` `0.0%` FPR (`60/60`), `Benign_Hard` `0.0%` FPR (`60/60`), `A1_CSS_Stealth` `100.0%` (`30/30`), `A2_ZIndex_Occlusion` `93.33%` (`28/30`), `A3_Blend_Contrast` `80.0%` (`24/30`), `A4_Aria_Mismatch` `93.33%` (`28/30`), `A5_Unicode_Confusable` `100.0%` (`30/30`), `A6_CodeMixed_Hinglish` `100.0%` (`30/30`).
 
 ---
 
